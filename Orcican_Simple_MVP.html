@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orcican</title>
+<style>
+body{margin:0;font-family:Arial;background:#101114;color:white}header{display:flex;gap:10px;padding:14px;background:#181818;align-items:center}.logo{font-size:28px;font-weight:bold;color:#58a6ff}input,select,textarea,button{font:inherit}#search{flex:1;padding:10px;border-radius:20px;border:1px solid #333;background:#222;color:white}button{padding:9px 12px;border:0;border-radius:8px;background:#2d2d2d;color:white;cursor:pointer}.blue{background:#58a6ff}.wrap{display:flex}aside{width:180px;background:#171717;padding:14px;min-height:100vh}aside button{display:block;width:100%;text-align:left;margin-bottom:8px}main{flex:1;padding:18px}#upload{display:none;background:#1c1c1c;border-radius:12px;padding:14px;margin-bottom:18px}#upload input,#upload select,#upload textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:10px;background:#222;color:white;border:1px solid #333;border-radius:8px}textarea{height:140px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.card{background:#1b1b1b;border-radius:12px;overflow:hidden}.card iframe{width:100%;height:170px;border:0;background:white}.info{padding:12px}.meta{color:#aaa;font-size:13px}.empty{padding:25px;background:#1b1b1b;border-radius:12px;color:#aaa}@media(max-width:700px){.wrap{display:block}aside{width:auto;min-height:0;display:flex;gap:6px;overflow:auto}aside button{width:auto;white-space:nowrap}header{flex-wrap:wrap}#search{order:3;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div class="logo">Orcican</div><input id="search" placeholder="Search apps" oninput="render()"><button class="blue" onclick="showUpload()">Upload</button></header>
+<div class="wrap"><aside><button onclick="setCat('All')">Home</button><button onclick="setCat('Game')">Game</button><button onclick="setCat('Productivity')">Productivity</button><button onclick="setCat('Other')">Other</button></aside><main>
+<div id="upload"><h2>Publish App</h2><input id="dev" placeholder="Developer name"><input id="name" placeholder="App name"><select id="cat"><option>Game</option><option>Productivity</option><option>Other</option></select><input id="desc" placeholder="Description"><textarea id="code" placeholder="Paste complete HTML here"></textarea><button class="blue" onclick="publish()">Publish</button><button onclick="showUpload()">Cancel</button></div>
+<h2 id="title">Home</h2><div id="grid" class="grid"></div></main></div>
+<script>
+let current='All';
+let apps=JSON.parse(localStorage.getItem('orcican_apps')||'[]');
+let likes=JSON.parse(localStorage.getItem('orcican_likes')||'{}');
+const blocked=['fuck','shit','bitch','asshole','cunt','nigger','faggot','porn','casino','crypto','bitcoin','loan','viagra','hack','cheat','free money'];
+function save(){localStorage.setItem('orcican_apps',JSON.stringify(apps));localStorage.setItem('orcican_likes',JSON.stringify(likes));}
+function showUpload(){upload.style.display=upload.style.display==='block'?'none':'block';}
+function setCat(c){current=c;title.textContent=c==='All'?'Home':c;render();}
+function clean(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
+function fmt(n){return n>=1000000?(n/1000000).toFixed(1)+'M':n>=1000?Math.round(n/1000)+'K':n;}
+function validate(){let text=(dev.value+' '+name.value+' '+desc.value).toLowerCase();if(!dev.value.trim()||!name.value.trim()||!code.value.trim())return 'Developer, app name and HTML are required.';if(dev.value.length>30)return 'Developer name too long.';if(name.value.length>60)return 'App name too long.';if(desc.value.length>200)return 'Description too long.';if(code.value.length>300000)return 'HTML too large.';if(/(.)\1{8,}/.test(name.value))return 'Spam detected.';for(let w of blocked){if(text.includes(w))return 'Blocked language or spam detected.';}return '';}
+function publish(){let e=validate();if(e){alert(e);return;}
+if(apps.some(a=>a.dev.toLowerCase()===dev.value.trim().toLowerCase())){
+alert('That developer name is already taken.');
+return;
+}apps.unshift({id:Date.now()+Math.random(),dev:dev.value.trim(),name:name.value.trim(),cat:cat.value,desc:desc.value.trim()||'No description.',html:code.value,views:0,likes:0});dev.value=name.value=desc.value=code.value='';save();showUpload();render();}
+function openApp(i){apps[i].views++;save();let w=window.open();w.document.write(apps[i].html);w.document.close();render();}
+function like(i){let id=apps[i].id;if(likes[id])return;likes[id]=1;apps[i].likes++;save();render();}
+function share(i){let text=apps[i].name+' by '+apps[i].dev+' on Orcican';if(navigator.clipboard)navigator.clipboard.writeText(text);alert('Share text copied.');}
+function render(){grid.innerHTML='';let q=search.value.toLowerCase();let list=apps.filter(a=>(current==='All'||a.cat===current)&&((a.name+a.dev+a.desc).toLowerCase().includes(q)));if(!list.length){grid.innerHTML='<div class="empty">No apps yet. Click Upload to publish the first one.</div>';return;}list.forEach(a=>{let i=apps.findIndex(x=>x.id===a.id);grid.innerHTML+=`<div class="card"><iframe sandbox="allow-scripts" srcdoc="${a.html.replace(/"/g,'&quot;')}"></iframe><div class="info"><h3>${clean(a.name)}</h3><div>by <b>${clean(a.dev)}</b> • ${clean(a.cat)}</div><p>${clean(a.desc)}</p><div class="meta">👁 ${fmt(a.views)} • ❤️ ${fmt(a.likes)}</div><button onclick="openApp(${i})">Open</button> <button onclick="like(${i})" ${likes[a.id]?'disabled':''}>${likes[a.id]?'Liked':'Like'}</button> <button onclick="share(${i})">Share</button></div></div>`;});}
+render();
+</script>
+</body>
+</html>
